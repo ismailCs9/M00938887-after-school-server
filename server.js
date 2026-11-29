@@ -117,12 +117,38 @@ app.get("/search", async function(request, response) {
     }
 });
 
+// CHALLENGE - ENROLMENT
+// GET /enrolment/:lessonid : how many spaces of this lesson have been bought in ALL orders
+app.get("/enrolment/:lessonid", async function(request, response) {
+    try {
+        const lessonID = request.params.lessonid;
+        // only fetch orders that contain this lesson
+        const orders = await db.collection("orders").find({ "lessons.lessonID": lessonID }).toArray();
+        let enrolment = 0;
+        for (const order of orders) {
+            for (const item of order.lessons) {
+                if (item.lessonID === lessonID) {
+                    enrolment = enrolment + item.spaces; // add up the spaces bought
+                }
+            }
+        }
+        response.json({ lessonID: lessonID, enrolment: enrolment });
+    } catch (error) {
+        response.status(500).json({ error: error.message });
+    }
+});
+
 // 6. ANYTHING ELSE: reply with a 404 "not found" error
 app.use(function(request, response) {
     response.status(404).send("Sorry, that page does not exist.");
 });
 
 // 7. START THE SERVER on port 3000
-app.listen(3000, function() {
+app.listen(3000, function(error) {
+    if (error) {
+        // e.g. another server is already using port 3000
+        console.log("Could not start the server: " + error.message);
+        return;
+    }
     console.log("App started on port 3000");
 });
