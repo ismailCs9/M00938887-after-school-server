@@ -173,12 +173,14 @@ app.use(function(request, response) {
     response.status(404).send("Sorry, that page does not exist.");
 });
 
-// 7. START THE SERVER on port 3000
-app.listen(3000, function(error) {
+// 7. START THE SERVER
+// render.com chooses the port itself (process.env.PORT); on our own computer we use 3000
+const port = process.env.PORT || 3000;
+app.listen(port, function(error) {
     if (error) {
-        // e.g. another server is already using port 3000
+        // e.g. another server is already using this port
         console.log("Could not start the server: " + error.message);
         return;
     }
-    console.log("App started on port 3000");
+    console.log("App started on port " + port);
 });
