@@ -61,11 +61,42 @@ app.get("/lessons", async function(request, response) {
     }
 });
 
-// POST /orders : receives a new order from the front-end
-app.post("/orders", function(request, response) {
-    var order = request.body; // the JSON the front-end sent
-    console.log("New order received:", order);
-    response.json({ message: "Order received" });
+// POST /orders : saves a new order (sent by the front-end) into the "orders" collection
+app.post("/orders", async function(request, response) {
+    try {
+        const order = request.body; // e.g. { name, phone, lessons: [{ lessonID, spaces }], totalSpaces }
+        console.log("New order received:", JSON.stringify(order));
+        const result = await db.collection("orders").insertOne(order);
+        response.json(result); // { acknowledged: true, insertedId: "..." }
+    } catch (error) {
+        response.status(500).json({ error: error.message });
+    }
+});
+
+// PUT /lessons/:id : updates ANY attribute of one lesson, e.g. { "spaces": 3 }
+app.put("/lessons/:id", async function(request, response) {
+    try {
+        if (!ObjectId.isValid(request.params.id)) {
+            return response.status(400).json({ error: "That is not a valid lesson id" });
+        }
+        const query = { _id: new ObjectId(request.params.id) }; // which lesson
+        const updates = { $set: request.body };                   // what to change, to exactly these values
+        const result = await db.collection("lessons").updateOne(query, updates);
+        console.log("Lesson updated:", request.params.id, JSON.stringify(request.body));
+        response.json(result); // { acknowledged: true, matchedCount: 1, modifiedCount: 1 }
+    } catch (error) {
+        response.status(500).json({ error: error.message });
+    }
+});
+
+// GET /orders : sends back all orders (useful for checking and exporting)
+app.get("/orders", async function(request, response) {
+    try {
+        const orders = await db.collection("orders").find({}).toArray();
+        response.json(orders);
+    } catch (error) {
+        response.status(500).json({ error: error.message });
+    }
 });
 
 // 6. ANYTHING ELSE: reply with a 404 "not found" error
