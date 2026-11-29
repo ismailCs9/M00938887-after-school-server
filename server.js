@@ -138,6 +138,36 @@ app.get("/enrolment/:lessonid", async function(request, response) {
     }
 });
 
+// CHALLENGE - TEACHERS
+// GET /teachers : all teachers (first name, last name, and the ids of the lessons they teach)
+app.get("/teachers", async function(request, response) {
+    try {
+        const teachers = await db.collection("teachers").find({}).toArray();
+        response.json(teachers);
+    } catch (error) {
+        response.status(500).json({ error: error.message });
+    }
+});
+
+// GET /teachers/:id/lessons : all the lessons taught by one teacher
+app.get("/teachers/:id/lessons", async function(request, response) {
+    try {
+        if (!ObjectId.isValid(request.params.id)) {
+            return response.status(400).json({ error: "That is not a valid teacher id" });
+        }
+        const teacher = await db.collection("teachers").findOne({ _id: new ObjectId(request.params.id) });
+        if (!teacher) {
+            return response.status(404).json({ error: "Teacher not found" });
+        }
+        // turn the teacher's list of lesson ids into ObjectIds, then find those lessons ($in = "is in this list")
+        const lessonIds = teacher.lessonIDs.map(id => new ObjectId(id));
+        const lessons = await db.collection("lessons").find({ _id: { $in: lessonIds } }).toArray();
+        response.json(lessons);
+    } catch (error) {
+        response.status(500).json({ error: error.message });
+    }
+});
+
 // 6. ANYTHING ELSE: reply with a 404 "not found" error
 app.use(function(request, response) {
     response.status(404).send("Sorry, that page does not exist.");
