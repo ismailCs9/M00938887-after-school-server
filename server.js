@@ -99,6 +99,24 @@ app.get("/orders", async function(request, response) {
     }
 });
 
+// CHALLENGE - SEARCH
+// GET /search?q=hen : returns lessons where subject, location, price OR spaces contains the text
+app.get("/search", async function(request, response) {
+    try {
+        const searchText = (request.query.q || "").toLowerCase(); // the text after ?q=
+        const lessons = await db.collection("lessons").find({}).toArray();
+        const results = lessons.filter(function(lesson) {
+            return String(lesson.subject).toLowerCase().includes(searchText) ||
+                   String(lesson.location).toLowerCase().includes(searchText) ||
+                   String(lesson.price).includes(searchText) ||
+                   String(lesson.spaces).includes(searchText);
+        });
+        response.json(results);
+    } catch (error) {
+        response.status(500).json({ error: error.message });
+    }
+});
+
 // 6. ANYTHING ELSE: reply with a 404 "not found" error
 app.use(function(request, response) {
     response.status(404).send("Sorry, that page does not exist.");
