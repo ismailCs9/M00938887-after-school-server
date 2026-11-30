@@ -1,0 +1,371 @@
+{
+  "info": {
+    "_postman_id": "a14408e0-4ffa-41b5-be7a-2916a51a9c24",
+    "name": "After School API",
+    "description": "Tests for the After School Classes back-end (M00938887).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "60646996",
+    "_collection_link": "https://go.postman.co/collection/60646996-a14408e0-4ffa-41b5-be7a-2916a51a9c24?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "GET all lessons",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"There are at least 10 lessons\", function () {",
+              "    pm.expect(pm.response.json().length).to.be.at.least(10);",
+              "});",
+              "pm.test(\"First location is Hendon\", function () {",
+              "    var json = pm.response.json();",
+              "    pm.expect(json[0].location).to.equal(\"Hendon\");",
+              "});",
+              "// remember the first lesson's _id so the next requests can use it",
+              "pm.environment.set(\"lesson_id\", pm.response.json()[0]._id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/lessons",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "lessons"
+          ]
+        },
+        "description": "Gets every lesson from MongoDB. Also saves the first lesson's _id into the lesson_id variable."
+      },
+      "response": []
+    },
+    {
+      "name": "POST new order",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Order was saved (acknowledged is true)\", function () {",
+              "    pm.expect(pm.response.json().acknowledged).to.equal(true);",
+              "});",
+              "// remember the new order's _id",
+              "pm.environment.set(\"order_id\", pm.response.json().insertedId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Test\",\n  \"phone\": \"07123456789\",\n  \"lessons\": [\n    {\n      \"lessonID\": \"{{lesson_id}}\",\n      \"spaces\": 1\n    }\n  ],\n  \"totalSpaces\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/orders",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "orders"
+          ]
+        },
+        "description": "Saves a test order into the orders collection."
+      },
+      "response": []
+    },
+    {
+      "name": "PUT update lesson spaces",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"One lesson was found and updated\", function () {",
+              "    pm.expect(pm.response.json().matchedCount).to.equal(1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"spaces\": 4\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{base_url}}/lessons/{{lesson_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "lessons",
+            "{{lesson_id}}"
+          ]
+        },
+        "description": "Sets the spaces of the first lesson to exactly 4 (any value can be set)."
+      },
+      "response": []
+    },
+    {
+      "name": "GET search lessons (challenge)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Every result contains 'hen'\", function () {",
+              "    pm.response.json().forEach(function (lesson) {",
+              "        var text = (lesson.subject + lesson.location + lesson.price + lesson.spaces).toLowerCase();",
+              "        pm.expect(text).to.include(\"hen\");",
+              "    });",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/search?q=hen",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "hen"
+            }
+          ]
+        },
+        "description": "Back-end search: lessons whose subject, location, price or spaces contain 'hen'."
+      },
+      "response": []
+    },
+    {
+      "name": "GET enrolment for a lesson (challenge)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Enrolment is a number\", function () {",
+              "    pm.expect(pm.response.json().enrolment).to.be.a(\"number\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/enrolment/{{lesson_id}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "enrolment",
+            "{{lesson_id}}"
+          ]
+        },
+        "description": "How many spaces of this lesson have been bought across all orders."
+      },
+      "response": []
+    },
+    {
+      "name": "GET all teachers (challenge)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"Each teacher has a first and last name\", function () {",
+              "    pm.response.json().forEach(function (teacher) {",
+              "        pm.expect(teacher).to.have.property(\"firstName\");",
+              "        pm.expect(teacher).to.have.property(\"lastName\");",
+              "    });",
+              "});",
+              "// remember the first teacher's _id",
+              "pm.environment.set(\"teacher_id\", pm.response.json()[0]._id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/teachers",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "teachers"
+          ]
+        },
+        "description": "All teachers. Saves the first teacher's _id into teacher_id."
+      },
+      "response": []
+    },
+    {
+      "name": "GET lessons of one teacher (challenge)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test(\"The teacher has at least one lesson\", function () {",
+              "    pm.expect(pm.response.json().length).to.be.at.least(1);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/teachers/{{teacher_id}}/lessons",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "teachers",
+            "{{teacher_id}}",
+            "lessons"
+          ]
+        },
+        "description": "All lessons taught by the teacher in teacher_id."
+      },
+      "response": []
+    },
+    {
+      "name": "GET lesson image (static middleware)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/images/maths.jpg",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "images",
+            "maths.jpg"
+          ]
+        },
+        "description": "The static file middleware sends back an image."
+      },
+      "response": []
+    },
+    {
+      "name": "GET missing image (error message)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Missing image gives 404\", function () {",
+              "    pm.response.to.have.status(404);",
+              "});",
+              "pm.test(\"Error message is shown\", function () {",
+              "    pm.expect(pm.response.text()).to.include(\"does not exist\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/images/nothing.jpg",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "images",
+            "nothing.jpg"
+          ]
+        },
+        "description": "The static file middleware returns an error message when the image does not exist."
+      },
+      "response": []
+    }
+  ]
+}
